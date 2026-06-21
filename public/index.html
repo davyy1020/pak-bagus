@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulator Lini Perakitan Dua Sisi — Industrial 3D HMI</title>
+  <meta name="description" content="Simulator 3D lini perakitan dua sisi dengan robot industri 6-DOF, konveyor Y-curved, dan dashboard evaluasi instruktur.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="app-container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-section">
+      <h1>
+        <span class="logo-icon"><i class="fa-solid fa-industry"></i></span>
+        SIM-LINE 3D
+        <span class="logo-badge">DUAL-SIDED v1.0</span>
+      </h1>
+    </div>
+    <div class="header-controls">
+      <div class="pill" id="pill-modbus">
+        <span class="led" id="led-modbus"></span>
+        <span id="txt-modbus">Modbus: Terputus</span>
+      </div>
+      <div class="pill" id="pill-sim">
+        <span class="led" id="led-sim"></span>
+        <span id="txt-sim">Sistem: Idle</span>
+      </div>
+      <button class="btn btn-ghost" id="btn-open-instructor">
+        <i class="fa-solid fa-user-gear"></i> Panel Instruktur
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- LEFT PANEL -->
+    <section class="left-panel">
+
+      <!-- CONNECTION CARD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fa-solid fa-ethernet"></i> Koneksi Controller</span>
+          <span class="pill" id="mode-badge" style="font-size:0.68rem;padding:2px 8px;">SIMULATOR</span>
+        </div>
+        <div class="options-grid">
+          <div class="opt-card selected" id="opt-sim"><i class="fa-solid fa-laptop-code"></i> Simulation</div>
+          <div class="opt-card" id="opt-hw"><i class="fa-solid fa-microchip"></i> ESP32 Hardware</div>
+        </div>
+        <div class="input-row">
+          <input type="text" id="ip-field" class="input-field" placeholder="IP Address ESP32" value="127.0.0.1" disabled>
+          <input type="text" id="port-field" class="input-field" placeholder="Port" value="5020" style="max-width:70px" disabled>
+        </div>
+        <button class="btn btn-primary" id="btn-connect" style="width:100%">
+          <i class="fa-solid fa-link"></i> Hubungkan
+        </button>
+      </div>
+
+      <!-- HMI CONTROL CARD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fa-solid fa-circle-play"></i> Kontrol Operasi</span>
+        </div>
+        <div class="sim-controls">
+          <button class="btn btn-success" id="btn-start"><i class="fa-solid fa-play"></i> START</button>
+          <button class="btn btn-warning" id="btn-pause" disabled><i class="fa-solid fa-pause"></i> PAUSE</button>
+          <button class="btn btn-danger"  id="btn-reset"><i class="fa-solid fa-rotate-left"></i> RESET</button>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Total Sukses</div>
+            <div class="metric-value green" id="val-ok">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Crash</div>
+            <div class="metric-value red" id="val-crash">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Stuck</div>
+            <div class="metric-value amber" id="val-stuck">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">OEE</div>
+            <div class="metric-value blue" id="val-oee">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOG CARD -->
+      <div class="card log-card">
+        <div class="card-header">
+          <span class="card-title"><i class="fa-solid fa-terminal"></i> Live Event Log</span>
+          <button class="btn btn-ghost" id="btn-clear" style="padding:3px 10px;font-size:0.72rem">Clear</button>
+        </div>
+        <div class="log-box" id="log-box">
+          <div class="log-entry info"><span class="log-time">—</span><span class="log-msg">Simulator siap. Pilih mode koneksi lalu START.</span></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3D VIEWPORT -->
+    <section class="right-panel">
+      <div id="canvas-container"></div>
+
+      <!-- TOP-LEFT: Sensor Status -->
+      <div class="ov-tl">
+        <div class="ov-pill">
+          <span class="sensor-dot" id="dot-a"></span>Sensor Jalur A (Base)
+        </div>
+        <div class="ov-pill">
+          <span class="sensor-dot" id="dot-b"></span>Sensor Jalur B (Lid)
+        </div>
+        <div class="ov-pill">
+          <span class="sensor-dot" id="dot-merge"></span>Sensor Assembly Zone
+        </div>
+      </div>
+
+      <!-- TOP-RIGHT: Motor & Mechanism Status -->
+      <div class="ov-tr">
+        <div class="ov-pill">
+          <i class="fa-solid fa-gears" id="ico-a"></i>
+          Motor A: <b id="txt-a" style="color:#94a3b8">OFF</b>
+        </div>
+        <div class="ov-pill">
+          <i class="fa-solid fa-gears" id="ico-b"></i>
+          Motor B: <b id="txt-b" style="color:#94a3b8">OFF</b>
+        </div>
+        <div class="ov-pill">
+          <i class="fa-solid fa-robot"></i>
+          Mode: <b id="txt-mech" style="color:#1e6ff1">ROBOT 6-DOF</b>
+        </div>
+      </div>
+
+      <!-- BOTTOM-LEFT: Camera guide -->
+      <div class="ov-bl">
+        <div class="cam-guide">
+          <i class="fa-solid fa-arrows-to-eye"></i>
+          Orbit: Klik kiri+geser | Pan: Klik kanan+geser | Zoom: Scroll
+        </div>
+      </div>
+
+      <!-- FAULT MODAL -->
+      <div class="fault-modal" id="fault-modal">
+        <div class="fault-card">
+          <div class="fault-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <div class="fault-title" id="fault-title">FAULT DETECTED</div>
+          <div class="fault-msg"  id="fault-msg">Kegagalan interlock terdeteksi.</div>
+          <button class="btn btn-danger" id="btn-fault-reset" style="width:100%">
+            <i class="fa-solid fa-rotate-left"></i> Reset Simulasi
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- INSTRUCTOR DRAWER -->
+<div class="drawer" id="drawer">
+  <!-- Auth Mask -->
+  <div class="auth-mask" id="auth-mask">
+    <div class="auth-form">
+      <div class="icon"><i class="fa-solid fa-lock"></i></div>
+      <h3>Akses Instruktur</h3>
+      <p>Masukkan sandi untuk mengonfigurasi skenario pelatihan.</p>
+      <input type="password" id="auth-pw" class="input-field" placeholder="Sandi (admin123)" style="text-align:center">
+      <button class="btn btn-primary" id="btn-auth">Masuk</button>
+      <button class="btn btn-ghost" id="btn-auth-cancel">Batal</button>
+    </div>
+  </div>
+
+  <div class="drawer-header">
+    <h2><i class="fa-solid fa-sliders"></i> Panel Konfigurasi</h2>
+    <button class="btn-icon" id="btn-close-drawer">&times;</button>
+  </div>
+
+  <!-- Scenario Settings -->
+  <div class="card" style="background:var(--surface-2)">
+    <div class="card-title"><i class="fa-solid fa-gear"></i> Skenario</div>
+    <div class="options-grid">
+      <div class="opt-card selected" id="opt-robot"><i class="fa-solid fa-robot"></i> Robot 6-DOF</div>
+      <div class="opt-card" id="opt-pusher"><i class="fa-solid fa-arrow-right"></i> Cross Pusher</div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Kecepatan Konveyor <span class="val" id="lbl-speed">1.0×</span></div>
+      <input type="range" id="sl-speed" class="slider" min="0.3" max="3" step="0.1" value="1">
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Toleransi Stuck <span class="val" id="lbl-timeout">8 s</span></div>
+      <input type="range" id="sl-timeout" class="slider" min="3" max="20" step="1" value="8">
+    </div>
+  </div>
+
+  <!-- Session monitor -->
+  <div class="card" style="background:var(--surface-2);flex:1">
+    <div class="card-title"><i class="fa-solid fa-table"></i> Monitor Sesi Aktif</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>IP Peserta</th><th>Status</th><th>Sukses</th><th>Aksi</th></tr></thead>
+        <tbody id="session-tbody">
+          <tr><td>192.168.10.101</td><td style="color:var(--green)">Aktif</td><td>14</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem">Force</button></td></tr>
+          <tr><td>192.168.10.104</td><td style="color:var(--red)">Crash</td><td>4</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem">Force</button></td></tr>
+          <tr><td>192.168.10.108</td><td style="color:var(--amber)">Stuck</td><td>8</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem">Force</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-top:auto">
+    <button class="btn btn-ghost" id="btn-export" style="flex:1"><i class="fa-solid fa-download"></i> Ekspor CSV</button>
+    <button class="btn btn-danger" id="btn-force-all" style="flex:1"><i class="fa-solid fa-circle-stop"></i> Stop Semua</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <i id="toast-ico" class="fa-solid fa-circle-info"></i>
+  <span id="toast-msg">—</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/simulation.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
